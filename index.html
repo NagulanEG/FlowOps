@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JalRakshak - Water Supply Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1565C0;
+            --primary-light: #e3f2fd;
+            --primary-dark: #0d47a1;
+            --bg-color: #f5f7fa;
+            --white: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --success: #2e7d32;
+            --warning: #f57f17;
+            --danger: #c62828;
+            --info: #0277bd;
+            --border: #e0e0e0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #e0e5ec;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 430px;
+            height: 100vh;
+            background-color: var(--bg-color);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.15);
+        }
+
+        @media (max-height: 800px) {
+            #app-container { height: 100vh; }
+        }
+
+        /* Typography & Utility */
+        h1, h2, h3 { color: var(--text-main); font-weight: 600; }
+        p { color: var(--text-muted); font-size: 0.9rem; }
+        .text-primary { color: var(--primary); }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Buttons & Inputs */
+        button {
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background: var(--primary-dark); }
+        button.outline {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+        button.small { padding: 6px 10px; font-size: 0.8rem; }
+        button.danger { background: var(--danger); }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: var(--primary); }
+
+        /* Cards */
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge.active, .badge.present { background: #e8f5e9; color: var(--success); }
+        .badge.repair, .badge.half-day { background: #fff8e1; color: var(--warning); }
+        .badge.inactive, .badge.absent, .badge.low-stock { background: #ffebee; color: var(--danger); }
+        .badge.leave { background: #e1f5fe; color: var(--info); }
+
+        /* Layout Structure */
+        header {
+            background: var(--primary);
+            color: var(--white);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        header h2 { color: var(--white); font-size: 1.2rem; margin:0;}
+        
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            padding-bottom: 80px; /* Space for nav */
+        }
+        
+        /* Screens */
+        .screen { display: none; animation: fadeIn 0.3s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Login Screen Specifics */
+        #login-screen {
+            background: var(--white);
+            height: 100%;
+            flex-direction: column;
+            justify-content: center;
+            padding: 30px;
+        }
+        #login-screen.active {
+            display: flex;
+        }
+        .logo-container { text-align: center; margin-bottom: 40px; }
+        .logo-container i { font-size: 3rem; color: var(--primary); margin-bottom: 10px; }
+        .logo-container h1 { color: var(--primary); }
+
+        /* Dashboard Specifics */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .summary-card i { font-size: 1.5rem; color: var(--primary); margin-bottom: 8px; }
+        .summary-card h3 { font-size: 1.2rem; margin-bottom: 4px; }
+        .summary-card p { font-size: 0.8rem; margin:0;}
+        
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .action-btn {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .feed-item {
+            display: flex;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .feed-item:last-child { border-bottom: none; }
+        .feed-icon {
+            width: 36px; height: 36px;
+            background: var(--primary-light);
+            color: var(--primary);
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        /* Lists (Assets, Inventory, etc.) */
+        .list-item { display: flex; flex-direction: column; gap: 8px; }
+        .list-item-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .search-bar { position: relative; margin-bottom: 15px; }
+        .search-bar i { position: absolute; left: 12px; top: 12px; color: var(--text-muted); }
+        .search-bar input { padding-left: 35px; margin-bottom: 0; }
+
+        /* Finance Chart */
+        .budget-bar {
+            height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden; margin: 10px 0;
+        }
+        .budget-fill { height: 100%; background: var(--primary); width: 45%; }
+        
+        .bar-chart {
+            display: flex; align-items: flex-end; justify-content: space-around;
+            height: 150px; margin-top: 20px; padding-top: 20px; border-bottom: 1px solid var(--border);
+        }
+        .chart-bar-container { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 15%; }
+        .chart-bar { width: 100%; background: var(--primary-light); border-radius: 4px 4px 0 0; position: relative; }
+        .chart-bar-fill { position: absolute; bottom: 0; width: 100%; background: var(--primary); border-radius: 4px 4px 0 0; }
+        .chart-label { font-size: 0.7rem; color: var(--text-muted); }
+
+        /* Bottom Navigation */
+        #bottom-nav {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background: var(--white);
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 5px 15px 5px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.65rem;
+            gap: 4px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .nav-item i { font-size: 1.2rem; }
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+
+        /* Modals */
+        .modal-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 100;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+        .modal-content {
+            background: var(--white); width: 90%; max-height: 90%;
+            border-radius: 12px; padding: 20px; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-close { background: none; color: var(--text-muted); padding: 0; font-size: 1.2rem; }
+        
+        /* Payslip specifics */
+        .payslip-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+        .payslip-row.total { font-weight: bold; border-top: 2px solid var(--text-main); border-bottom: none; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen" class="screen active">
+        <div class="logo-container">
+            <i class="fa-solid fa-droplet"></i>
+            <h1>JalRakshak</h1>
+            <p>Water Supply Scheme Management</p>
+        </div>
+        <form id="login-form" onsubmit="handleLogin(event)">
+            <label>Username</label>
+            <input type="text" placeholder="Enter username" value="admin" required>
+            
+            <label>Password</label>
+            <input type="password" placeholder="Enter password" value="password" required>
+            
+            <label>Role</label>
+            <select id="login-role">
+                <option value="Admin">Admin</option>
+                <option value="Manager">Manager</option>
+                <option value="Field Worker">Field Worker</option>
+            </select>
+            
+            <button type="submit" style="width: 100%; margin-top: 10px;">Login securely</button>
+        </form>
+    </div>
+
+    <!-- MAIN APP WRAPPER (Hidden initially) -->
+    <div id="main-app" style="display: none; height: 100%; flex-direction: column;">
+        
+        <!-- Header -->
+        <header>
+            <div class="flex-between" style="width: 100%;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-droplet"></i>
+                    <h2>JalRakshak</h2>
+                </div>
+                <div style="text-align: right;">
+                    <span id="user-role-display" style="font-size: 0.8rem; background: rgba(255,255,255,0.2); padding: 4px 8px; border-radius: 12px;">Admin</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- 2. DASHBOARD -->
+            <div id="dashboard" class="screen active">
+                <h3 style="margin-bottom: 15px;">Overview</h3>
+                
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <i class="fa-solid fa-pump-medical"></i>
+                        <h3>24</h3>
+                        <p>Total Assets</p>
+                    </div>
+                    <div class="summary-card" style="border: 1px solid var(--danger);">
+                        <i class="fa-solid fa-boxes-stacked" style="color: var(--danger);"></i>
+                        <h3 class="text-primary" style="color: var(--danger);">3</h3>
+                        <p>Low Stock Items</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fa-solid fa-users"></i>
+                        <h3>18/20</h3>
+                        <p>Present Today</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                        <h3>₹45k</h3>
+                        <p>Pending Salary</p>
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 10px;">Quick Actions</h3>
+                <div class="action-grid">
+                    <button class="action-btn" onclick="navTo('attendance')">
+                        <i class="fa-solid fa-user-check"></i> Mark Attendance
+                    </button>
+                    <button class="action-btn" onclick="openModal('assetModal')">
+                        <i class="fa-solid fa-plus-circle"></i> Add Asset
+                    </button>
+                    <button class="action-btn" onclick="openModal('stockModal')">
+                        <i class="fa-solid fa-box-open"></i> Add Stock
+                    </button>
+                    <button class="action-btn" onclick="openModal('expenseModal')">
+                        <i class="fa-solid fa-receipt"></i> Log Expense
+                    </button>
+                </div>
+
+                <h3 style="margin-bottom: 10px;">Recent Activity</h3>
+                <div class="card" style="padding: 10px 15px;">
+                    <div class="feed-item">
+                        <div class="feed-icon"><i class="fa-solid fa-wrench"></i></div>
+                        <div>
+                            <p style="color: var(--text-main); font-weight: 600;">Main Pump 1 repaired</p>
+                            <p style="font-size: 0.75rem;">Today, 10:30 AM by Ramesh</p>
+                        </div>
+                    </div>
+                    <div class="feed-item">
+                        <div class="feed-icon"><i class="fa-solid fa-box"></i></div>
+                        <div>
+                            <p style="color: var(--text-main); font-weight: 600;">Chlorine stock added (50kg)</p>
+                            <p style="font-size: 0.75rem;">Yesterday, 4:15 PM by Admin</p>
+                        </div>
+                    </div>
+                    <div class="feed-item">
+                        <div class="feed-icon"><i class="fa-solid fa-money-bill-transfer"></i></div>
+                        <div>
+                            <p style="color: var(--text-main); font-weight: 600;">Electricity Bill Paid</p>
+                            <p style="font-size: 0.75rem;">Yesterday, 11:00 AM</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ASSET MANAGEMENT -->
+            <div id="assets" class="screen">
+                <div class="flex-between" style="margin-bottom: 15px;">
+                    <h3>Assets</h3>
+                    <button class="small" onclick="openModal('assetModal')"><i class="fa-solid fa-plus"></i> New Asset</button>
+                </div>
+                
+                <div class="search-bar">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" placeholder="Search assets by name or ID...">
+                </div>
+
+                <div id="asset-list">
+                    <!-- Assets rendered via JS -->
+                </div>
+            </div>
+
+            <!-- 4. INVENTORY MANAGEMENT -->
+            <div id="inventory" class="screen">
+                <div class="flex-between" style="margin-bottom: 15px;">
+                    <h3>Inventory</h3>
+                    <button class="small" onclick="openModal('stockModal')"><i class="fa-solid fa-plus"></i> Add Stock</button>
+                </div>
+
+                <div id="inventory-list">
+                    <!-- Inventory rendered via JS -->
+                </div>
+            </div>
+
+            <!-- 5. ATTENDANCE -->
+            <div id="attendance" class="screen">
+                <div class="flex-between" style="margin-bottom: 15px;">
+                    <h3>Attendance</h3>
+                    <span style="font-weight: 600; color: var(--primary);" id="today-date">24 Oct, 2023</span>
+                </div>
+                
+                <button class="outline" style="width: 100%; margin-bottom: 15px;" onclick="alert('Leave request form opened.')">
+                    <i class="fa-regular fa-calendar-minus"></i> Request Leave
+                </button>
+
+                <div id="attendance-list">
+                    <!-- Attendance rendered via JS -->
+                </div>
+            </div>
+
+            <!-- 6. PAYROLL -->
+            <div id="payroll" class="screen">
+                <div class="flex-between" style="margin-bottom: 15px;">
+                    <h3>Payroll</h3>
+                    <select style="width: auto; margin-bottom: 0; padding: 5px;" id="payroll-month">
+                        <option>Oct 2023</option>
+                        <option>Sep 2023</option>
+                    </select>
+                </div>
+
+                <div id="payroll-list">
+                    <!-- Payroll rendered via JS -->
+                </div>
+            </div>
+
+            <!-- 7. FINANCE -->
+            <div id="finance" class="screen">
+                <div class="flex-between" style="margin-bottom: 15px;">
+                    <h3>Finance Overview</h3>
+                    <button class="small" onclick="openModal('expenseModal')"><i class="fa-solid fa-plus"></i> Expense</button>
+                </div>
+
+                <div class="card">
+                    <h4>Monthly Budget</h4>
+                    <div class="flex-between" style="margin-top: 10px;">
+                        <span style="font-size: 0.8rem;">Spent: ₹45,000</span>
+                        <span style="font-size: 0.8rem;">Total: ₹1,00,000</span>
+                    </div>
+                    <div class="budget-bar">
+                        <div class="budget-fill"></div>
+                    </div>
+                    <p style="text-align: right; color: var(--success); font-weight: 600;">₹55,000 Remaining</p>
+                </div>
+
+                <div class="card">
+                    <h4>Expense Trend</h4>
+                    <div class="bar-chart" id="finance-chart">
+                        <!-- Chart rendered via JS -->
+                    </div>
+                </div>
+
+                <h4 style="margin: 15px 0 10px 0;">Recent Expenses</h4>
+                <div id="expense-list">
+                    <!-- Expenses rendered via JS -->
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav id="bottom-nav">
+            <div class="nav-item active" onclick="navTo('dashboard', this)">
+                <i class="fa-solid fa-house"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" onclick="navTo('assets', this)">
+                <i class="fa-solid fa-pump-medical"></i>
+                <span>Assets</span>
+            </div>
+            <div class="nav-item" onclick="navTo('inventory', this)">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <span>Stock</span>
+            </div>
+            <div class="nav-item" onclick="navTo('attendance', this)">
+                <i class="fa-solid fa-user-clock"></i>
+                <span>Attend</span>
+            </div>
+            <div class="nav-item" onclick="navTo('payroll', this)">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Payroll</span>
+            </div>
+            <div class="nav-item" onclick="navTo('finance', this)">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Finance</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- MODALS -->
+    
+    <!-- Add Asset Modal -->
+    <div class="modal-overlay" id="assetModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Asset</h3>
+                <button class="modal-close" onclick="closeModal('assetModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); closeModal('assetModal'); alert('Asset Added Successfully!');">
+                <label>Asset Name</label><input type="text" required>
+                <label>Type</label>
+                <select><option>Pump</option><option>Tank</option><option>Pipeline</option><option>Generator</option></select>
+                <label>Location</label><input type="text" required>
+                <label>Purchase Date</label><input type="date" required>
+                <label>Value (₹)</label><input type="number" required>
+                <button type="submit" style="width: 100%;">Save Asset</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Stock Modal -->
+    <div class="modal-overlay" id="stockModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Stock Entry</h3>
+                <button class="modal-close" onclick="closeModal('stockModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); closeModal('stockModal'); alert('Stock Updated!');">
+                <label>Item</label>
+                <select><option>Chlorine Powder</option><option>Alum</option><option>Filter Sand</option></select>
+                <label>Quantity Added</label><input type="number" required>
+                <label>Supplier</label><input type="text">
+                <label>Total Cost (₹)</label><input type="number" required>
+                <button type="submit" style="width: 100%;">Update Inventory</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Expense Modal -->
+    <div class="modal-overlay" id="expenseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Log Expense</h3>
+                <button class="modal-close" onclick="closeModal('expenseModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); closeModal('expenseModal'); alert('Expense Logged!');">
+                <label>Category</label>
+                <select><option>Maintenance</option><option>Purchase</option><option>Utilities</option><option>Other</option></select>
+                <label>Amount (₹)</label><input type="number" required>
+                <label>Description</label><input type="text" required>
+                <label>Date</label><input type="date" required>
+                <button type="submit" style="width: 100%;">Save Expense</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payslip Modal -->
+    <div class="modal-overlay" id="payslipModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Payslip</h3>
+                <button class="modal-close" onclick="closeModal('payslipModal')"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div id="payslip-content" style="margin-bottom: 20px;">
+                <!-- Injected via JS -->
+            </div>
+            <button style="width: 100%;" onclick="alert('Printing payslip...')"><i class="fa-solid fa-print"></i> Print / Download</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- Navigation Logic ---
+    function handleLogin(e) {
+        e.preventDefault();
+        const role = document.getElementById('login-role').value;
+        document.getElementById('user-role-display').innerText = role;
+        
+        document.getElementById('login-screen').classList.remove('active');
+        document.getElementById('main-app').style.display = 'flex';
+        
+        // Render dynamic data
+        renderAssets();
+        renderInventory();
+        renderAttendance();
+        renderPayroll();
+        renderFinance();
+    }
+
+    function navTo(screenId, navElement) {
+        // Hide all screens
+        document.querySelectorAll('.main-content .screen').forEach(el => {
+            el.classList.remove('active');
+        });
+        // Show target screen
+        document.getElementById(screenId).classList.add('active');
+        
+        // Update nav active state
+        if(navElement) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            navElement.classList.add('active');
+        }
+    }
+
+    function openModal(modalId) {
+        document.getElementById(modalId).classList.add('active');
+    }
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('active');
+    }
+
+    // --- Mock Data & Rendering ---
+    
+    // Set Today's Date
+    const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    document.getElementById('today-date').innerText = today;
+
+    const assetsData = [
+        { id: 'AST-001', name: 'Main Submersible Pump', loc: 'Borewell A', status: 'Active', maintained: '12 Oct 2023' },
+        { id: 'AST-002', name: 'Overhead Tank 1', loc: 'Sector 4', status: 'Active', maintained: '05 Sep 2023' },
+        { id: 'AST-003', name: 'Distribution Valve Assembly', loc: 'Main Junction', status: 'Under Repair', maintained: '23 Oct 2023' },
+        { id: 'AST-004', name: 'Backup Generator', loc: 'Pump House', status: 'Inactive', maintained: '15 Jan 2023' }
+    ];
+
+    function renderAssets() {
+        const container = document.getElementById('asset-list');
+        container.innerHTML = assetsData.map(a => `
+            <div class="card list-item">
+                <div class="list-item-header">
+                    <div>
+                        <h4 style="color: var(--primary);">${a.name} <span style="font-size:0.7rem; color:var(--text-muted);">(${a.id})</span></h4>
+                        <p><i class="fa-solid fa-location-dot"></i> ${a.loc}</p>
+                    </div>
+                    <span class="badge ${a.status === 'Active' ? 'active' : a.status === 'Under Repair' ? 'repair' : 'inactive'}">${a.status}</span>
+                </div>
+                <div class="flex-between" style="border-top: 1px solid var(--border); padding-top: 8px; margin-top: 5px;">
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Last Maintenance: ${a.maintained}</span>
+                    <button class="small outline">History</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    const inventoryData = [
+        { name: 'Chlorine Powder', cat: 'Chemicals', qty: 15, unit: 'kg', reorder: 20 },
+        { name: 'Alum', cat: 'Chemicals', qty: 45, unit: 'kg', reorder: 30 },
+        { name: 'PVC Pipe 4"', cat: 'Spares', qty: 2, unit: 'pcs', reorder: 10 },
+        { name: 'Filter Sand', cat: 'Consumables', qty: 120, unit: 'kg', reorder: 50 }
+    ];
+
+    function renderInventory() {
+        const container = document.getElementById('inventory-list');
+        container.innerHTML = inventoryData.map(i => {
+            const isLow = i.qty <= i.reorder;
+            return `
+            <div class="card list-item" style="${isLow ? 'border-left: 4px solid var(--danger);' : ''}">
+                <div class="list-item-header">
+                    <div>
+                        <h4>${i.name}</h4>
+                        <p>${i.cat}</p>
+                    </div>
+                    ${isLow ? `<span class="badge low-stock">Low Stock</span>` : `<span class="badge active">In Stock</span>`}
+                </div>
+                <div class="flex-between" style="background: var(--bg-color); padding: 8px; border-radius: 6px; margin-top: 5px;">
+                    <div>
+                        <span style="font-size: 1.2rem; font-weight: bold; color: ${isLow ? 'var(--danger)' : 'var(--text-main)'};">${i.qty}</span> ${i.unit}
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Reorder Level: ${i.reorder} ${i.unit}</div>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    const workerData = [
+        { name: 'Ramesh Kumar', role: 'Pump Operator', status: 'Present', base: 18000, days: 24 },
+        { name: 'Suresh Singh', role: 'Plumber', status: 'Absent', base: 15000, days: 20 },
+        { name: 'Amit Patel', role: 'Electrician', status: 'Half Day', base: 20000, days: 22 },
+        { name: 'Vijay Das', role: 'Helper', status: 'On Leave', base: 12000, days: 18 }
+    ];
+
+    function renderAttendance() {
+        const container = document.getElementById('attendance-list');
+        container.innerHTML = workerData.map(w => {
+            let badgeClass = w.status === 'Present' ? 'present' : w.status === 'Absent' ? 'absent' : w.status === 'Half Day' ? 'half-day' : 'leave';
+            return `
+            <div class="card flex-between">
+                <div>
+                    <h4 style="margin-bottom: 2px;">${w.name}</h4>
+                    <p style="font-size: 0.75rem;">${w.role}</p>
+                    <span class="badge ${badgeClass}" style="margin-top: 5px; display: inline-block;">${w.status}</span>
+                </div>
+                <div style="display: flex; gap: 5px; flex-direction: column;">
+                    <button class="small" style="background: var(--success);" onclick="alert('Marked Present')">Punch In</button>
+                    <button class="small" style="background: var(--danger);" onclick="alert('Marked Out')">Punch Out</button>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    function generatePayslip(index) {
+        const w = workerData[index];
+        // Formula calculations
+        const earned = (w.base / 26) * w.days;
+        const pf = earned * 0.12;
+        const esi = earned * 0.0075;
+        const net = earned - pf - esi;
+
+        const html = `
+            <div style="text-align: center; margin-bottom: 15px;">
+                <h2 style="color: var(--primary);">JalRakshak</h2>
+                <p>Payslip for October 2023</p>
+            </div>
+            <div style="background: var(--bg-color); padding: 10px; border-radius: 8px; margin-bottom: 15px;">
+                <p><strong>Name:</strong> ${w.name}</p>
+                <p><strong>Designation:</strong> ${w.role}</p>
+                <p><strong>Days Present:</strong> ${w.days} / 26</p>
+            </div>
+            <h4>Earnings</h4>
+            <div class="payslip-row"><span>Basic (Pro-rata)</span> <span>₹${earned.toFixed(2)}</span></div>
+            <h4 style="margin-top: 15px;">Deductions</h4>
+            <div class="payslip-row"><span>PF (12%)</span> <span>₹${pf.toFixed(2)}</span></div>
+            <div class="payslip-row"><span>ESI (0.75%)</span> <span>₹${esi.toFixed(2)}</span></div>
+            
+            <div class="payslip-row total"><span>Net Salary</span> <span style="color: var(--success);">₹${net.toFixed(2)}</span></div>
+        `;
+        document.getElementById('payslip-content').innerHTML = html;
+        openModal('payslipModal');
+    }
+
+    function renderPayroll() {
+        const container = document.getElementById('payroll-list');
+        container.innerHTML = workerData.map((w, index) => {
+            const earned = (w.base / 26) * w.days;
+            const net = earned - (earned * 0.12) - (earned * 0.0075);
+            return `
+            <div class="card">
+                <div class="flex-between" style="margin-bottom: 10px;">
+                    <div>
+                        <h4>${w.name}</h4>
+                        <p>${w.role} | ${w.days} Days</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <h4 style="color: var(--success);">₹${Math.round(net)}</h4>
+                        <p style="font-size: 0.7rem;">Net Pay</p>
+                    </div>
+                </div>
+                <button class="small outline" style="width: 100%;" onclick="generatePayslip(${index})">
+                    <i class="fa-solid fa-file-invoice"></i> Generate Payslip
+                </button>
+            </div>
+            `;
+        }).join('');
+    }
+
+    const expensesData = [
+        { date: '22 Oct', cat: 'Maintenance', desc: 'Pump 1 Motor Rewinding', amount: 4500 },
+        { date: '18 Oct', cat: 'Utilities', desc: 'Electricity Bill', amount: 12500 },
+        { date: '15 Oct', cat: 'Purchase', desc: 'Chlorine Drums', amount: 3200 }
+    ];
+
+    const chartData = [
+        { month: 'Jun', val: 30 }, { month: 'Jul', val: 50 }, { month: 'Aug', val: 40 }, 
+        { month: 'Sep', val: 70 }, { month: 'Oct', val: 45 }
+    ];
+
+    function renderFinance() {
+        // Render Expenses
+        const expContainer = document.getElementById('expense-list');
+        expContainer.innerHTML = expensesData.map(e => `
+            <div class="card flex-between" style="padding: 10px 15px;">
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <div style="background: var(--primary-light); color: var(--primary); padding: 8px; border-radius: 8px; width: 40px; text-align: center; font-weight: bold; font-size: 0.8rem;">
+                        ${e.date.split(' ')[0]}<br><span style="font-size: 0.6rem; font-weight: normal;">${e.date.split(' ')[1]}</span>
+                    </div>
+                    <div>
+                        <h5 style="margin: 0; font-size: 0.95rem;">${e.desc}</h5>
+                        <p style="font-size: 0.75rem;">${e.cat}</p>
+                    </div>
+                </div>
+                <span style="font-weight: 600; color: var(--danger);">-₹${e.amount}</span>
+            </div>
+        `).join('');
+
+        // Render Chart
+        const chartContainer = document.getElementById('finance-chart');
+        chartContainer.innerHTML = chartData.map(d => `
+            <div class="chart-bar-container">
+                <div class="chart-bar" style="height: 100px;">
+                    <div class="chart-bar-fill" style="height: ${d.val}%;"></div>
+                </div>
+                <span class="chart-label">${d.month}</span>
+            </div>
+        `).join('');
+    }
+</script>
+</body>
+</html>
